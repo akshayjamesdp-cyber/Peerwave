@@ -1,0 +1,722 @@
+name: Build PeerWave APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Generate Android project
+        run: |
+          mkdir -p app/src/main/java/com/peerwave/radio/ app/src/main/assets
+          cat > settings.gradle <<'PW_EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = "PeerWave"
+          include ':app'
+          PW_EOF
+          cat > build.gradle <<'PW_EOF'
+          plugins { id 'com.android.application' version '8.5.2' apply false }
+          PW_EOF
+          cat > gradle.properties <<'PW_EOF'
+          org.gradle.jvmargs=-Xmx2048m
+          PW_EOF
+          cat > app/build.gradle <<'PW_EOF'
+          plugins { id 'com.android.application' }
+          android {
+              namespace 'com.peerwave.radio'
+              compileSdk 34
+              defaultConfig {
+                  applicationId 'com.peerwave.radio'
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName '1.0'
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          PW_EOF
+          cat > app/src/main/AndroidManifest.xml <<'PW_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+              <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <application
+                  android:label="PeerWave"
+                  android:allowBackup="false"
+                  android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait"
+                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          PW_EOF
+          cat > app/src/main/java/com/peerwave/radio/MainActivity.java <<'PW_EOF'
+          package com.peerwave.radio;
+
+          import android.Manifest;
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.graphics.Color;
+          import android.media.AudioManager;
+          import android.os.Bundle;
+          import android.provider.Settings;
+          import android.view.WindowManager;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+
+          import org.json.JSONObject;
+
+          public class MainActivity extends Activity {
+              private WebView web;
+              private Radio radio;
+
+              @Override
+              protected void onCreate(Bundle b) {
+                  super.onCreate(b);
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  getWindow().setStatusBarColor(Color.parseColor("#5E7548"));
+                  getWindow().setNavigationBarColor(Color.parseColor("#192212"));
+                  setVolumeControlStream(AudioManager.STREAM_MUSIC);
+
+                  web = new WebView(this);
+                  web.setBackgroundColor(Color.parseColor("#24311A"));
+                  setContentView(web);
+                  WebSettings s = web.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setMediaPlaybackRequiresUserGesture(false);
+                  web.setWebViewClient(new WebViewClient());
+
+                  radio = new Radio(this, new Radio.Listener() {
+                      @Override public void onPeers(String json) {
+                          js("window.PW&&PW.onPeers(" + json + ")");
+                      }
+                      @Override public void onRx(String id, boolean on) {
+                          js("window.PW&&PW.onRx(" + JSONObject.quote(id) + "," + on + ")");
+                      }
+                  });
+                  web.addJavascriptInterface(new Bridge(), "Android");
+                  web.loadUrl("file:///android_asset/index.html");
+
+                  if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                      requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1);
+                  }
+                  radio.start();
+              }
+
+              private void js(final String code) {
+                  runOnUiThread(() -> web.evaluateJavascript(code, null));
+              }
+
+              @Override
+              protected void onDestroy() {
+                  super.onDestroy();
+                  if (radio != null) radio.stop();
+              }
+
+              public class Bridge {
+                  @JavascriptInterface public void ready() { radio.pushPeers(); }
+                  @JavascriptInterface public void setChannel(int c) { radio.setChannel(c); }
+                  @JavascriptInterface public void mute(boolean m) { radio.setMuted(m); }
+                  @JavascriptInterface public void rescan() { radio.rescan(); }
+
+                  @JavascriptInterface public void ptt(boolean on) {
+                      if (on && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                          runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1));
+                          return;
+                      }
+                      radio.ptt(on);
+                  }
+
+                  @JavascriptInterface public void openSettings(final String which) {
+                      runOnUiThread(() -> {
+                          try {
+                              startActivity(new Intent("hotspot".equals(which)
+                                      ? Settings.ACTION_WIRELESS_SETTINGS : Settings.ACTION_WIFI_SETTINGS));
+                          } catch (Exception e) { }
+                      });
+                  }
+              }
+          }
+          PW_EOF
+          cat > app/src/main/java/com/peerwave/radio/Radio.java <<'PW_EOF'
+          package com.peerwave.radio;
+
+          import android.content.Context;
+          import android.media.AudioAttributes;
+          import android.media.AudioFormat;
+          import android.media.AudioRecord;
+          import android.media.AudioTrack;
+          import android.media.MediaRecorder;
+          import android.net.ConnectivityManager;
+          import android.net.Network;
+          import android.net.NetworkCapabilities;
+          import android.net.NetworkRequest;
+          import android.net.wifi.WifiManager;
+          import android.os.Build;
+          import android.provider.Settings;
+
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          import java.net.DatagramPacket;
+          import java.net.DatagramSocket;
+          import java.net.InetAddress;
+          import java.net.InetSocketAddress;
+          import java.net.InterfaceAddress;
+          import java.net.NetworkInterface;
+          import java.nio.charset.StandardCharsets;
+          import java.util.ArrayList;
+          import java.util.Arrays;
+          import java.util.Collections;
+          import java.util.HashSet;
+          import java.util.List;
+          import java.util.Map;
+          import java.util.Random;
+          import java.util.Set;
+          import java.util.concurrent.ConcurrentHashMap;
+          import java.util.concurrent.LinkedBlockingQueue;
+          import java.util.concurrent.TimeUnit;
+
+          /** Offline LAN radio: UDP beacons for discovery, UDP voice frames for talk. */
+          public class Radio {
+              public interface Listener {
+                  void onPeers(String json);
+                  void onRx(String id, boolean on);
+              }
+
+              static class Peer {
+                  String id, name, model;
+                  volatile int ch = 1;
+                  volatile InetAddress ip;
+                  volatile long last;
+              }
+
+              static final int PORT = 45454;
+              static final int RATE = 16000;
+              static final int FRAME = 320; // 20 ms of 16 kHz mono
+
+              private final Context ctx;
+              private final Listener ls;
+              private final String myId = Long.toHexString(new Random().nextLong());
+              private final String myName, myModel;
+              private final Map<String, Peer> peers = new ConcurrentHashMap<>();
+              private final LinkedBlockingQueue<byte[]> q = new LinkedBlockingQueue<>(100);
+
+              private volatile int channel = 1;
+              private volatile boolean muted, tx, running;
+              private volatile long lastRx;
+              private volatile String rxId;
+              private volatile Set<String> mine = new HashSet<>();
+              private DatagramSocket sock;
+              private WifiManager.MulticastLock mcLock;
+              private WifiManager.WifiLock wifiLock;
+              private ConnectivityManager cm;
+              private ConnectivityManager.NetworkCallback netCb;
+
+              public Radio(Context c, Listener l) {
+                  ctx = c.getApplicationContext();
+                  ls = l;
+                  String n = null;
+                  try { n = Settings.Global.getString(ctx.getContentResolver(), "device_name"); } catch (Exception e) { }
+                  if (n == null || n.trim().isEmpty()) n = Build.MODEL;
+                  myName = clean(n);
+                  myModel = clean(Build.MANUFACTURER + " " + Build.MODEL + " - Android " + Build.VERSION.RELEASE);
+              }
+
+              private static String clean(String s) {
+                  return s == null ? "" : s.replace("|", " ").trim();
+              }
+
+              public synchronized void start() {
+                  if (running) return;
+                  running = true;
+                  try {
+                      WifiManager wm = (WifiManager) ctx.getSystemService(Context.WIFI_SERVICE);
+                      mcLock = wm.createMulticastLock("pw");
+                      mcLock.setReferenceCounted(false);
+                      mcLock.acquire();
+                      wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "pw");
+                      wifiLock.setReferenceCounted(false);
+                      wifiLock.acquire();
+                  } catch (Exception e) { }
+                  try {
+                      cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+                      netCb = new ConnectivityManager.NetworkCallback() {
+                          @Override public void onAvailable(Network n) {
+                              try { cm.bindProcessToNetwork(n); } catch (Exception e) { }
+                          }
+                          @Override public void onLost(Network n) {
+                              try { cm.bindProcessToNetwork(null); } catch (Exception e) { }
+                          }
+                      };
+                      cm.requestNetwork(new NetworkRequest.Builder()
+                              .addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(), netCb);
+                  } catch (Exception e) { }
+                  new Thread(this::recvLoop, "pw-rx").start();
+                  new Thread(this::beaconLoop, "pw-beacon").start();
+                  new Thread(this::playLoop, "pw-play").start();
+              }
+
+              public synchronized void stop() {
+                  running = false;
+                  tx = false;
+                  try { if (sock != null) sock.close(); } catch (Exception e) { }
+                  try { if (mcLock != null && mcLock.isHeld()) mcLock.release(); } catch (Exception e) { }
+                  try { if (wifiLock != null && wifiLock.isHeld()) wifiLock.release(); } catch (Exception e) { }
+                  try {
+                      if (cm != null && netCb != null) {
+                          cm.bindProcessToNetwork(null);
+                          cm.unregisterNetworkCallback(netCb);
+                      }
+                  } catch (Exception e) { }
+              }
+
+              public void setChannel(int c) {
+                  channel = Math.max(1, Math.min(16, c));
+                  new Thread(this::sendBeacon).start();
+              }
+
+              public void setMuted(boolean m) { muted = m; }
+
+              public void rescan() { new Thread(this::sendBeacon).start(); }
+
+              public void ptt(boolean on) {
+                  if (on) {
+                      if (tx) return;
+                      tx = true;
+                      new Thread(this::txLoop, "pw-tx").start();
+                  } else {
+                      tx = false;
+                  }
+              }
+
+              // ---------- discovery ----------
+
+              private List<InetAddress> broadcasts() {
+                  List<InetAddress> out = new ArrayList<>();
+                  Set<String> own = new HashSet<>();
+                  try {
+                      for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                          if (!ni.isUp() || ni.isLoopback()) continue;
+                          for (InterfaceAddress ia : ni.getInterfaceAddresses()) {
+                              own.add(ia.getAddress().getHostAddress());
+                              InetAddress b = ia.getBroadcast();
+                              if (b != null) out.add(b);
+                          }
+                      }
+                  } catch (Exception e) { }
+                  mine = own;
+                  return out;
+              }
+
+              private void sendBeacon() {
+                  byte[] m = ("B" + myId + "|" + myName + "|" + myModel + "|" + channel).getBytes(StandardCharsets.UTF_8);
+                  for (InetAddress b : broadcasts()) send(m, m.length, b);
+                  for (Peer p : peers.values()) if (p.ip != null) send(m, m.length, p.ip);
+              }
+
+              private void beaconLoop() {
+                  while (running) {
+                      sendBeacon();
+                      long now = System.currentTimeMillis();
+                      boolean gone = false;
+                      for (Peer p : peers.values()) {
+                          if (now - p.last > 6000) { peers.remove(p.id); gone = true; }
+                      }
+                      if (gone) pushPeers();
+                      try { Thread.sleep(1500); } catch (InterruptedException e) { return; }
+                  }
+              }
+
+              private void onBeacon(String s, InetAddress from) {
+                  String[] f = s.split("\\|", -1);
+                  if (f.length < 4 || f[0].equals(myId)) return;
+                  int ch;
+                  try { ch = Integer.parseInt(f[3].trim()); } catch (Exception e) { return; }
+                  if (ch < 1 || ch > 16) ch = 1;
+                  Peer p = peers.get(f[0]);
+                  boolean changed = false;
+                  if (p == null) {
+                      p = new Peer();
+                      p.id = f[0];
+                      peers.put(p.id, p);
+                      changed = true;
+                  }
+                  if (p.ch != ch || !f[1].equals(p.name)) changed = true;
+                  p.name = f[1];
+                  p.model = f[2];
+                  p.ch = ch;
+                  p.ip = from;
+                  p.last = System.currentTimeMillis();
+                  if (changed) pushPeers();
+              }
+
+              public void pushPeers() {
+                  List<Peer> list = new ArrayList<>(peers.values());
+                  Collections.sort(list, (a, b) -> a.id.compareTo(b.id));
+                  JSONArray arr = new JSONArray();
+                  try {
+                      for (Peer p : list) {
+                          JSONObject o = new JSONObject();
+                          o.put("id", p.id);
+                          o.put("name", p.name);
+                          o.put("model", p.model);
+                          o.put("ch", p.ch);
+                          o.put("ip", p.ip == null ? "" : p.ip.getHostAddress());
+                          arr.put(o);
+                      }
+                  } catch (Exception e) { }
+                  ls.onPeers(arr.toString());
+              }
+
+              // ---------- network I/O ----------
+
+              private void send(byte[] d, int len, InetAddress to) {
+                  try {
+                      DatagramSocket s = sock;
+                      if (s != null) s.send(new DatagramPacket(d, len, to, PORT));
+                  } catch (Exception e) { }
+              }
+
+              private void recvLoop() {
+                  try {
+                      sock = new DatagramSocket(null);
+                      sock.setReuseAddress(true);
+                      sock.setBroadcast(true);
+                      sock.bind(new InetSocketAddress(PORT));
+                  } catch (Exception e) {
+                      return;
+                  }
+                  byte[] buf = new byte[2048];
+                  while (running) {
+                      try {
+                          DatagramPacket p = new DatagramPacket(buf, buf.length);
+                          sock.receive(p);
+                          int n = p.getLength();
+                          if (n < 2) continue;
+                          if (buf[0] == 'B') {
+                              onBeacon(new String(buf, 1, n - 1, StandardCharsets.UTF_8), p.getAddress());
+                          } else if (buf[0] == 'A' && n > 2) {
+                              onAudio(buf[1], buf, 2, n - 2, p.getAddress());
+                          }
+                      } catch (Exception e) {
+                          if (!running) break;
+                      }
+                  }
+              }
+
+              // ---------- talk (TX) ----------
+
+              private void txLoop() {
+                  AudioRecord rec = null;
+                  try {
+                      int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+                      rec = new AudioRecord(MediaRecorder.AudioSource.MIC, RATE, AudioFormat.CHANNEL_IN_MONO,
+                              AudioFormat.ENCODING_PCM_16BIT, Math.max(min, FRAME * 2 * 4));
+                      if (rec.getState() != AudioRecord.STATE_INITIALIZED) return;
+                      rec.startRecording();
+                      byte[] pkt = new byte[2 + FRAME * 2];
+                      pkt[0] = 'A';
+                      int need = FRAME * 2;
+                      while (tx && running) {
+                          pkt[1] = (byte) channel;
+                          int got = 0;
+                          while (got < need && tx) {
+                              int r = rec.read(pkt, 2 + got, need - got);
+                              if (r <= 0) break;
+                              got += r;
+                          }
+                          if (got < need) break;
+                          for (Peer p : peers.values()) {
+                              if (p.ch == channel && p.ip != null) send(pkt, pkt.length, p.ip);
+                          }
+                      }
+                  } catch (Exception e) {
+                  } finally {
+                      tx = false;
+                      if (rec != null) {
+                          try { rec.stop(); } catch (Exception e) { }
+                          rec.release();
+                      }
+                  }
+              }
+
+              // ---------- listen (RX) ----------
+
+              private void onAudio(byte ch, byte[] b, int off, int len, InetAddress from) {
+                  if (tx || ch != (byte) channel) return;
+                  if (mine.contains(from.getHostAddress())) return;
+                  Peer sp = null;
+                  for (Peer p : peers.values()) {
+                      if (p.ip != null && p.ip.equals(from)) { sp = p; break; }
+                  }
+                  if (sp == null) return;
+                  lastRx = System.currentTimeMillis();
+                  if (rxId == null) {
+                      rxId = sp.id;
+                      ls.onRx(sp.id, true);
+                  }
+                  if (!muted) {
+                      if (!q.offer(Arrays.copyOfRange(b, off, off + len))) q.clear();
+                  }
+              }
+
+              private void playLoop() {
+                  AudioTrack at;
+                  try {
+                      int min = AudioTrack.getMinBufferSize(RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
+                      at = new AudioTrack.Builder()
+                              .setAudioAttributes(new AudioAttributes.Builder()
+                                      .setUsage(AudioAttributes.USAGE_MEDIA)
+                                      .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                              .setAudioFormat(new AudioFormat.Builder()
+                                      .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                                      .setSampleRate(RATE)
+                                      .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                              .setBufferSizeInBytes(Math.max(min, FRAME * 2 * 12))
+                              .setTransferMode(AudioTrack.MODE_STREAM).build();
+                  } catch (Exception e) {
+                      return;
+                  }
+                  boolean playing = false;
+                  int pre = 0;
+                  while (running) {
+                      try {
+                          byte[] d = q.poll(100, TimeUnit.MILLISECONDS);
+                          if (d != null) {
+                              at.write(d, 0, d.length);
+                              if (!playing && ++pre >= 4) {
+                                  at.play();
+                                  playing = true;
+                              }
+                          }
+                          String id = rxId;
+                          if (id != null && System.currentTimeMillis() - lastRx > 400) {
+                              rxId = null;
+                              q.clear();
+                              try { at.pause(); at.flush(); } catch (Exception e) { }
+                              playing = false;
+                              pre = 0;
+                              ls.onRx(id, false);
+                          }
+                      } catch (Exception e) {
+                          if (!running) break;
+                      }
+                  }
+                  try { at.release(); } catch (Exception e) { }
+              }
+          }
+          PW_EOF
+          cat > app/src/main/assets/bridge.js <<'PW_EOF'
+          (function () {
+            if (typeof Android === 'undefined' || typeof nearbyPhones === 'undefined') return;
+
+            function initials(n) {
+              var w = String(n || '?').trim().split(/\s+/);
+              var a = w[0] || '?';
+              return (a.charAt(0) + (w[1] ? w[1].charAt(0) : a.charAt(1))).toUpperCase();
+            }
+            function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+            function setText(id, t) { var e = document.getElementById(id); if (e) e.textContent = t; }
+            function refresh() {
+              setText('node-count', (nearbyPhones.length + 1) + ' NODES');
+              setText('nearby-title', 'NEARBY PHONES (' + nearbyPhones.length + ')');
+              renderHeadUnit(); renderDevicesSection(); renderPttDeck();
+            }
+
+            nearbyPhones.length = 0; // remove the demo phones
+            var rxTimer = null;
+
+            window.PW = {
+              onPeers: function (list) {
+                var rx = {};
+                nearbyPhones.forEach(function (p) { rx[p.id] = p.isRx; });
+                nearbyPhones.length = 0;
+                list.forEach(function (p) {
+                  var h = hash(p.id);
+                  nearbyPhones.push({
+                    id: p.id, name: p.name, model: p.model, initials: initials(p.name),
+                    channelId: Math.min(Math.max(p.ch, 1), channels.length),
+                    dbm: p.ip, transport: 'Hotspot LAN', angle: h % 360, radius: 34 + ((h >> 3) % 52), isRx: !!rx[p.id]
+                  });
+                });
+                if (nearbyPhones.length && !nearbyPhones.some(function (p) { return p.id === state.selectedPhoneId; })) {
+                  state.selectedPhoneId = nearbyPhones[0].id;
+                }
+                refresh();
+              },
+              onRx: function (id, on) {
+                var peer = null;
+                clearInterval(rxTimer);
+                if (on && state.isTransmitting) return;
+                nearbyPhones.forEach(function (p) { p.isRx = on && p.id === id; if (p.isRx) peer = p; });
+                var banner = document.getElementById('incoming-rx-banner');
+                if (!state.isTransmitting) state.txSeconds = 0;
+                if (on && peer) {
+                  state.selectedPhoneId = peer.id;
+                  setText('rx-banner-text', 'Incoming voice: ' + peer.name + ' (' + peer.model + ')...');
+                  banner.classList.remove('hidden');
+                  playRadioTone('rx_chime');
+                  rxTimer = setInterval(function () { state.txSeconds += 1; renderPttDeck(); }, 1000);
+                } else {
+                  banner.classList.add('hidden');
+                  if (!on) playRadioTone('roger');
+                }
+                refresh();
+              }
+            };
+
+            var _sel = window.selectChannel, _st = window.startTransmit, _sp = window.stopTransmit,
+                _hw = window.toggleHardwareSwitch, _lm = window.setLinkMode, _rds = window.renderDevicesSection;
+
+            window.selectChannel = function (id) { _sel(id); Android.setChannel(id); };
+            window.startTransmit = function (e) { if (state.isTransmitting) return; _st(e); Android.ptt(true); };
+            window.stopTransmit = function (e) { if (!state.isTransmitting) return; _sp(e); Android.ptt(false); };
+            window.toggleHardwareSwitch = function (name) { _hw(name); if (name === 'spkr') Android.mute(!state.spkr); };
+
+            var EMPTY = '<div class="col-span-2 p-4 text-center text-[10.5px] font-bold text-creamText/70">Looking for phones\u2026<br><span class="font-normal">Join the same hotspot and open PeerWave on each phone.</span></div>';
+            window.renderDevicesSection = function () {
+              if (nearbyPhones.length) return _rds();
+              var g = document.getElementById('view-grid-panel'), r = document.getElementById('view-radar-panel');
+              var grid = state.deviceView === 'grid';
+              g.classList.toggle('hidden', !grid);
+              r.classList.toggle('hidden', grid);
+              g.innerHTML = EMPTY;
+              document.getElementById('radar-pins').innerHTML = '';
+              document.getElementById('radar-selected-bar').innerHTML = '<div class="text-[10px] text-creamText/70">No phones found yet</div>';
+            };
+
+            var T = {
+              p2p: ['Auto link', 'Phones on the same hotspot or Wi-Fi find each other automatically.'],
+              host: ['Group leader: turn ON this phone\u2019s hotspot', 'Other phones join it from Wi-Fi settings, then open PeerWave.'],
+              join: ['Join the leader\u2019s hotspot', 'Connect to it in Wi-Fi settings, then come back to PeerWave.']
+            };
+            document.getElementById('hotspot-drawer').innerHTML =
+              '<div class="min-w-0 flex-1"><div class="flex items-center gap-1.5">' +
+              '<span id="drawer-mode-badge" class="px-1.5 py-0.5 rounded-md bg-ledOlive text-forestInk text-[9px] font-extrabold uppercase">HOST AP</span>' +
+              '<span id="drawer-title" class="text-[11px] font-extrabold text-creamText truncate"></span></div>' +
+              '<p id="drawer-help" class="text-[9.5px] text-creamText/75 mt-1"></p></div>';
+            document.getElementById('btn-link-p2p').textContent = 'Auto Link';
+
+            window.setLinkMode = function (mode) {
+              _lm(mode);
+              showToast(T[mode][0]);
+              setText('drawer-title', T[mode][0]);
+              setText('drawer-help', T[mode][1]);
+              if (mode === 'host') Android.openSettings('hotspot');
+              if (mode === 'join') Android.openSettings('wifi');
+            };
+
+            refresh();
+            Android.setChannel(state.activeChannelId);
+            Android.ready();
+          })();
+          PW_EOF
+          cat > overrides.css <<'PW_EOF'
+          html,body{height:100%;margin:0}
+          body{padding:0!important;display:block!important;min-height:100vh;overflow:hidden}
+          .phone-chassis{width:100%!important;max-width:none!important;height:100vh!important;max-height:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+          .phone-chassis>div.absolute{border-radius:0!important}
+          #fake-status,#btn-test-rx{display:none!important}
+          PW_EOF
+          cat > patch.py <<'PW_EOF'
+          import re
+          p = 'app/src/main/assets/index.html'
+          h = open(p, encoding='utf-8').read()
+          # keep the layout's own Tailwind colours/fonts for the offline build
+          m = re.search(r'<script>\s*tailwind\.config\s*=\s*(\{.*?\})\s*</script>', h, flags=re.S)
+          cfg = m.group(1) if m else '{}'
+          open('tailwind.config.js', 'w').write("const c = %s;\nc.content = ['./app/src/main/assets/*.{html,js}'];\nmodule.exports = c;\n" % cfg)
+          h = re.sub(r'<script>\s*tailwind\.config.*?</script>', '', h, flags=re.S)
+          h = h.replace('<script src="https://cdn.tailwindcss.com"></script>', '<link rel="stylesheet" href="app.css">')
+          h = re.sub(r'<link[^>]*fonts\.g[^>]*>', '', h)
+          # hooks for live data
+          h = re.sub(r'(<div class="px-2\.5 py-1 rounded-full[^>]*)>\s*6 NODES\s*</div>', r'\1 id="node-count">6 NODES</div>', h)
+          h = re.sub(r'<h3([^>]*)>NEARBY PHONES \(6\)</h3>', r'<h3\1 id="nearby-title">NEARBY PHONES (6)</h3>', h)
+          h = h.replace('<div class="relative z-20 flex items-center justify-between text-[11px]', '<div id="fake-status" class="relative z-20 flex items-center justify-between text-[11px]', 1)
+          h = h.replace('${phone.dbm} dBm', '${phone.dbm}').replace('${sel.dbm} dBm', '${sel.dbm}')
+          h = h.replace('</body>', '<script src="bridge.js"></script></body>')
+          open(p, 'w', encoding='utf-8').write(h)
+          PW_EOF
+          cat > fonts.py <<'PW_EOF'
+          import glob, os, re, shutil
+          out = 'app/src/main/assets'
+          os.makedirs(out + '/fonts', exist_ok=True)
+          css = ''
+          for pkg, weights in [('plus-jakarta-sans', [400, 500, 600, 700, 800]), ('jetbrains-mono', [500, 700, 800])]:
+              for w in weights:
+                  f = 'node_modules/@fontsource/%s/%d.css' % (pkg, w)
+                  if not os.path.exists(f):
+                      continue
+                  c = open(f, encoding='utf-8').read()
+                  for name in set(re.findall(r'url\(\./files/([^)]+\.woff2)\)', c)):
+                      if '-latin-' in name and '-latin-ext' not in name:
+                          shutil.copy('node_modules/@fontsource/%s/files/%s' % (pkg, name), out + '/fonts/' + name)
+                  blocks = re.findall(r'@font-face\s*\{.*?\}', c, flags=re.S)
+                  blocks = [b for b in blocks if re.search(r'-latin-\d+-normal', b)]
+                  css += '\n'.join(b.replace('url(./files/', 'url(fonts/') for b in blocks) + '\n'
+          open(out + '/app.css', 'a', encoding='utf-8').write(css)
+          print('fonts added:', css.count('@font-face'))
+          PW_EOF
+      - name: Prepare offline UI
+        run: |
+          HTML=$(for f in *.html; do echo "$(git log -1 --format=%ct -- "$f") $f"; done | sort -rn | head -n1 | cut -d' ' -f2-)
+          echo "Using layout: $HTML"
+          cp "$HTML" app/src/main/assets/index.html
+          python3 patch.py
+          npm init -y >/dev/null
+          npm i -D tailwindcss@3.4.17 >/dev/null
+          npm i @fontsource/plus-jakarta-sans @fontsource/jetbrains-mono >/dev/null || true
+          printf '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n' > in.css
+          npx tailwindcss -c tailwind.config.js -i in.css -o app/src/main/assets/app.css --minify
+          cat overrides.css >> app/src/main/assets/app.css
+          python3 fonts.py || true
+      - name: Build APK
+        run: gradle assembleDebug --no-daemon
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk PeerWave.apk
+          gh release create "v${{ github.run_number }}" PeerWave.apk --title "PeerWave build ${{ github.run_number }}" --notes "Install PeerWave.apk on every phone."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PeerWave-apk
+          path: PeerWave.apk
