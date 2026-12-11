@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PeerWave — Olive Green Offline Walkie-Talkie UI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            canvasDark: '#131810',
+            bezelOlive: '#25301D',
+            skyTop: '#5E7548',
+            skyMid: '#475B35',
+            skyBot: '#344426',
+            hillUpper: '#4F653C',
+            hillMid: '#3E512E',
+            hillLower: '#2E3D22',
+            deckTop: '#24311A',
+            deckBot: '#192212',
+            cardSage: '#DCE6D0',
+            cardSageBorder: '#B6C7A3',
+            recessedSage: '#CEDBC0',
+            rockerSage: '#C5D4B4',
+            forestInk: '#1E2915',
+            forestMuted: '#4A5D3A',
+            activeOlive: '#3C502A',
+            creamText: '#F2F6ED',
+            darkOliveCard: '#2E3E22',
+            badgeOlive: '#6C8B4C',
+            ledOlive: '#95C662',
+            paddleTop: '#69874A',
+            paddleBot: '#4D6734',
+            barDeep: '#4B6334',
+            barLight: '#6D8C4D',
+            rxAmber: '#E8A538',
+            txCrimson: '#D94B43',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* ==========================================================================
+       UNIFIED RICH OLIVE GREEN TRANSCEIVER STYLING
+       ========================================================================== */
+    body {
+      background-color: #131810;
+      background-image: radial-gradient(circle at 50% 22%, rgba(94, 117, 72, 0.22) 0%, transparent 62%);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Centered 390x844px Android Smartphone Chassis */
+    .phone-chassis {
+      width: 390px;
+      height: 844px;
+      max-width: 96vw;
+      max-height: 96vh;
+      border-radius: 44px;
+      background: linear-gradient(180deg, #5E7548 0%, #475B35 26%, #344426 44%, #24311A 56%, #192212 100%);
+      border: 6px solid #25301D;
+      box-shadow:
+        0 34px 86px -12px rgba(5, 8, 4, 0.92),
+        0 0 0 1px rgba(149, 198, 98, 0.24),
+        inset 0 1px 2px rgba(242, 246, 237, 0.28);
+    }
+
+    /* Soft Sage-Olive Elevated Transceiver Head-Unit Card */
+    .sage-head-card {
+      background: linear-gradient(180deg, #E2EBD7 0%, #DCE6D0 100%);
+      border: 1px solid #B6C7A3;
+      box-shadow:
+        0 14px 30px -6px rgba(12, 18, 8, 0.48),
+        0 2px 6px rgba(12, 18, 8, 0.2),
+        inset 0 1px 1px rgba(255, 255, 255, 0.65);
+    }
+
+    /* Lower Deep Olive Deck Container */
+    .deep-olive-deck {
+      background: linear-gradient(180deg, rgba(36, 49, 26, 0.96) 0%, rgba(25, 34, 18, 0.98) 100%);
+      border: 1px solid rgba(149, 198, 98, 0.2);
+      box-shadow:
+        0 14px 28px -6px rgba(8, 12, 5, 0.6),
+        inset 0 1px 0 rgba(242, 246, 237, 0.06);
+    }
+
+    /* Hardware Switch Button in Dark Olive (#2E3E22) */
+    .olive-hw-switch {
+      background: linear-gradient(180deg, #354727 0%, #27351C 100%);
+      border: 1px solid rgba(149, 198, 98, 0.25);
+      box-shadow:
+        0 4px 10px rgba(8, 12, 5, 0.5),
+        inset 0 1px 0 rgba(242, 246, 237, 0.08);
+      transition: transform 0.08s ease, border-color 0.15s ease;
+    }
+    .olive-hw-switch:active {
+      transform: scale(0.97);
+    }
+
+    /* Ergonomic Dot-Knurled Olive Green HOLD TO TALK Paddle (#69874A to #4D6734) */
+    .olive-ptt-paddle {
+      background-color: #5B773F;
+      background-image:
+        radial-gradient(rgba(25, 34, 18, 0.28) 1.15px, transparent 1.15px),
+        linear-gradient(180deg, #69874A 0%, #4D6734 100%);
+      background-size: 7px 7px, 100% 100%;
+      border: 1.5px solid rgba(149, 198, 98, 0.55);
+      box-shadow:
+        0 10px 24px rgba(10, 15, 7, 0.55),
+        inset 0 1.5px 2px rgba(242, 246, 237, 0.3);
+      transition: transform 0.08s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .olive-ptt-paddle:active,
+    .olive-ptt-live {
+      transform: scale(0.975);
+      background-color: #D94B43;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.24) 1.15px, transparent 1.15px),
+        linear-gradient(180deg, #E85E56 0%, #BD3830 100%);
+      background-size: 7px 7px, 100% 100%;
+      border-color: #FFC9C6;
+      box-shadow:
+        0 0 0 4px rgba(217, 75, 67, 0.3),
+        0 0 28px rgba(217, 75, 67, 0.6),
+        inset 0 2px 4px rgba(255, 255, 255, 0.35);
+    }
+
+    /* Expanding TX Pulse Ring inside PTT Deck */
+    @keyframes ptt-pulse-expand {
+      0% {
+        transform: scale(0.85);
+        opacity: 0.7;
+      }
+      100% {
+        transform: scale(1.45);
+        opacity: 0;
+      }
+    }
+    .tx-pulse-ring {
+      animation: ptt-pulse-expand 1.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    /* Rotating Olive Sonar Sweep */
+    @keyframes olive-sonar-spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .olive-sonar-sweep {
+      background: conic-gradient(
+        from 0deg,
+        rgba(149, 198, 98, 0.34) 0deg,
+        rgba(149, 198, 98, 0.08) 55deg,
+        transparent 105deg,
+        transparent 360deg
+      );
+      animation: olive-sonar-spin 4.4s linear infinite;
+    }
+
+    /* Audio Spectrum Bar Bounce */
+    @keyframes eq-pulse {
+      0%, 100% { height: 20%; }
+      50% { height: 95%; }
+    }
+    .eq-live {
+      animation: eq-pulse 0.38s ease-in-out infinite;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen w-full flex items-center justify-center p-2 antialiased overflow-hidden font-sans text-creamText">
+
+  <!-- ==========================================================================
+       CENTERED 390x844px ANDROID SMARTPHONE FRAME
+       ========================================================================== -->
+  <main class="phone-chassis relative flex flex-col justify-between px-3.5 pt-2.5 pb-3.5 overflow-hidden">
+
+    <!-- LAYERED RICH OLIVE GREEN SKY & MULTI-LAYERED VECTOR ROLLING HILLS -->
+    <div class="absolute inset-0 pointer-events-none overflow-hidden rounded-[38px] z-0">
+      <!-- Subtle Top-Right Olive Atmospheric Highlight -->
+      <div class="absolute -top-12 -right-12 w-60 h-60 rounded-full bg-ledOlive/15 blur-2xl"></div>
+
+      <!-- Multi-Layered Vector Rolling Olive Hills (#4F653C, #3E512E, #2E3D22) -->
+      <svg class="absolute top-[125px] left-0 w-full h-[350px]" viewBox="0 0 390 350" fill="none" preserveAspectRatio="none">
+        <!-- Upper Olive Ridge (#4F653C) -->
+        <path d="M-20 86 C 88 38, 226 124, 410 54 L 410 350 L -20 350 Z" fill="#4F653C" fill-opacity="0.88" />
+        <!-- Mid Olive Slope (#3E512E) -->
+        <path d="M-20 140 C 122 182, 256 76, 410 132 L 410 350 L -20 350 Z" fill="#3E512E" fill-opacity="0.94" />
+        <!-- Lower Canopy Hill (#2E3D22) -->
+        <path d="M-20 190 C 110 154, 272 214, 410 172 L 410 350 L -20 350 Z" fill="#2E3D22" />
+        <!-- Grounded Deep Olive Horizon (#24311A) -->
+        <path d="M-20 232 C 130 205, 265 252, 410 218 L 410 350 L -20 350 Z" fill="#24311A" />
+      </svg>
+    </div>
+
+    <!-- ========================================================================
+         ANDROID STATUS BAR (10:09 PM, Wi-Fi, Cellular Signal, 78% Battery)
+         ======================================================================== -->
+    <div class="relative z-20 flex items-center justify-between text-[11px] font-bold text-creamText/95 px-2 mb-1.5 shrink-0">
+      <span class="tracking-tight">10:09 PM</span>
+
+      <!-- Front Camera Punch-Hole Cutout -->
+      <div class="w-3.5 h-3.5 rounded-full bg-[#131810] border border-ledOlive/25 shadow-inner"></div>
+
+      <!-- Cellular Signal, Wi-Fi & 78% Battery Pill -->
+      <div class="flex items-center gap-1.5">
+        <!-- Cellular Bars -->
+        <svg class="w-3.5 h-3 text-creamText" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="2" y="15" width="3.2" height="6" rx="1"></rect>
+          <rect x="7.5" y="11" width="3.2" height="10" rx="1"></rect>
+          <rect x="13" y="7" width="3.2" height="14" rx="1"></rect>
+          <rect x="18.5" y="3" width="3.2" height="18" rx="1"></rect>
+        </svg>
+        <!-- Wi-Fi Icon -->
+        <svg class="w-3.5 h-3.5 text-creamText" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+          <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+          <circle cx="12" cy="20" r="1" fill="currentColor"></circle>
+        </svg>
+        <!-- 78% Battery Pill -->
+        <span class="px-1.5 py-0.2 rounded-md border border-creamText/50 bg-darkOliveCard/70 text-[9.5px] font-extrabold text-creamText leading-tight">
+          78%
+        </span>
+      </div>
+    </div>
+
+    <!-- ========================================================================
+         PEERWAVE HEADER & 3-WAY SEGMENTED CONNECTION MODE SELECTOR
+         ======================================================================== -->
+    <header class="relative z-20 shrink-0 mb-2">
+      <!-- Top Row: PeerWave Brand + OFFLINE P2P Pulsing Olive-Green Badge + 6 NODES Pill -->
+      <div class="flex items-center justify-between px-1 mb-2">
+        <div class="flex items-center gap-2">
+          <h1 class="text-[21px] font-extrabold tracking-tight text-creamText leading-none drop-shadow-xs">
+            PeerWave
+          </h1>
+          <div class="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-darkOliveCard/90 border border-ledOlive/45 shadow-xs">
+            <span class="w-1.5 h-1.5 rounded-full bg-ledOlive animate-pulse shadow-[0_0_8px_#95C662]"></span>
+            <span class="text-[9.5px] font-bold tracking-wider text-ledOlive">OFFLINE P2P</span>
+          </div>
+        </div>
+
+        <!-- 6 NODES Pill -->
+        <div class="px-2.5 py-1 rounded-full bg-darkOliveCard/85 border border-ledOlive/35 text-[10px] font-mono font-extrabold text-creamText backdrop-blur-xs shadow-2xs">
+          6 NODES
+        </div>
+      </div>
+
+      <!-- 3-Way Segmented Connection Mode Selector in Translucent Olive Glass -->
+      <div class="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-darkOliveCard/75 border border-ledOlive/30 backdrop-blur-md shadow-sm">
+        <button
+          id="btn-link-p2p"
+          onclick="setLinkMode('p2p')"
+          class="py-1.5 px-2 rounded-xl text-[10.5px] font-extrabold bg-ledOlive text-forestInk shadow transition"
+        >
+          Wi-Fi Direct
+        </button>
+        <button
+          id="btn-link-host"
+          onclick="setLinkMode('host')"
+          class="py-1.5 px-2 rounded-xl text-[10.5px] font-bold text-creamText/80 hover:text-creamText transition"
+        >
+          Host Hotspot
+        </button>
+        <button
+          id="btn-link-join"
+          onclick="setLinkMode('join')"
+          class="py-1.5 px-2 rounded-xl text-[10.5px] font-bold text-creamText/80 hover:text-creamText transition"
+        >
+          Join Hotspot
+        </button>
+      </div>
+
+      <!-- Collapsible Compact Olive Pairing Drawer (SSID: PeerWave_Node_04, Passphrase: PW-8842-OLV, Olive QR Matrix) -->
+      <div
+        id="hotspot-drawer"
+        class="hidden mt-2 p-2.5 rounded-2xl bg-darkOliveCard/95 border border-ledOlive/45 shadow-lg flex items-center justify-between gap-2.5 text-creamText backdrop-blur-md"
+      >
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5">
+            <span id="drawer-mode-badge" class="px-1.5 py-0.5 rounded-md bg-ledOlive text-forestInk text-[9px] font-extrabold uppercase">
+              HOST AP
+            </span>
+            <span class="text-[11.5px] font-mono font-extrabold text-creamText truncate">PeerWave_Node_04</span>
+          </div>
+
+          <div class="flex items-center gap-2 mt-1">
+            <span class="text-[10px] font-mono text-creamText/80">
+              PASS: <strong class="text-ledOlive">PW-8842-OLV</strong>
+            </span>
+            <button
+              onclick="copyWpaKey()"
+              class="px-2 py-0.5 rounded-md bg-activeOlive hover:bg-badgeOlive border border-ledOlive/40 text-[9px] font-extrabold text-creamText transition"
+            >
+              Copy
+            </button>
+          </div>
+          <p class="text-[9.5px] text-creamText/70 mt-0.5">Local Radio LAN • 6 Phones Ready</p>
+        </div>
+
+        <!-- Crisp Olive SVG QR Pairing Matrix -->
+        <div class="w-13 h-13 p-1.5 rounded-xl bg-cardSage border border-cardSageBorder shrink-0 flex items-center justify-center shadow-2xs" title="Scan QR to Join Local Hotspot">
+          <svg class="w-10 h-10 text-forestInk" viewBox="0 0 25 25" fill="currentColor">
+            <path d="M1 1h7v7H1V1zm1 1v5h5V2H2zm1.5 1.5h2v2h-2v-2z"/>
+            <path d="M17 1h7v7h-7V1zm1 1v5h5V2h-5zm1.5 1.5h2v2h-2v-2z"/>
+            <path d="M1 17h7v7H1v-7zm1 1v5h5v-5H2zm1.5 1.5h2v2h-2v-2z"/>
+            <rect x="10" y="2" width="2" height="2"/><rect x="14" y="2" width="1" height="3"/>
+            <rect x="10" y="6" width="3" height="1"/><rect x="12" y="8" width="2" height="2"/>
+            <rect x="2" y="10" width="3" height="2"/><rect x="7" y="11" width="2" height="2"/>
+            <rect x="11" y="12" width="3" height="3"/><rect x="16" y="10" width="2" height="2"/>
+            <rect x="20" y="11" width="3" height="2"/><rect x="10" y="17" width="2" height="2"/>
+            <rect x="14" y="16" width="3" height="2"/><rect x="19" y="17" width="2" height="3"/>
+            <rect x="11" y="21" width="3" height="2"/><rect x="17" y="22" width="4" height="2"/>
+          </svg>
+        </div>
+      </div>
+    </header>
+
+    <!-- ========================================================================
+         TRANSCEIVER HEAD-UNIT CARD (#DCE6D0 Soft Sage-Olive Surface)
+         ======================================================================== -->
+    <section class="relative z-20 sage-head-card rounded-[22px] p-3 text-forestInk shrink-0 mb-2">
+      <!-- Top Row: Square Rounded Vector Rolling-Hills & Radio-Wave Emblem + Channel Title + < / > Rockers -->
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <!-- Square Rounded Vector Rolling-Hills & Radio-Wave Emblem in Olive Greens -->
+          <div class="w-11 h-11 rounded-2xl overflow-hidden shrink-0 shadow-inner border border-cardSageBorder relative">
+            <svg class="w-full h-full" viewBox="0 0 44 44" fill="none">
+              <defs>
+                <linearGradient id="emblemOliveSky" x1="22" y1="0" x2="22" y2="44" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#98B27E"/>
+                  <stop offset="100%" stop-color="#6B874F"/>
+                </linearGradient>
+              </defs>
+              <rect width="44" height="44" fill="url(#emblemOliveSky)"/>
+              <!-- Radio Wave Arcs -->
+              <path d="M13 13a11 11 0 0 1 18 0" stroke="#F2F6ED" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.9"/>
+              <path d="M16.5 16a6.5 6.5 0 0 1 11 0" stroke="#F2F6ED" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.95"/>
+              <circle cx="22" cy="18.5" r="1.5" fill="#F2F6ED"/>
+              <!-- Layered Olive Rolling Hills -->
+              <path d="M-2 31 C 11 22, 24 30, 46 21 L 46 44 L -2 44 Z" fill="#4B6334"/>
+              <path d="M-2 36 C 15 29, 29 35, 46 28 L 46 44 L -2 44 Z" fill="#2E3D22"/>
+            </svg>
+          </div>
+
+          <!-- Active Channel Title (CH-01 • ALPHA) & Frequency (446.006 MHz • P2P MESH) -->
+          <div class="min-w-0">
+            <h2 id="head-channel-title" class="text-[15.5px] font-extrabold tracking-tight text-forestInk truncate leading-tight">
+              CH-01 • ALPHA
+            </h2>
+            <p id="head-channel-sub" class="text-[10.5px] font-mono font-bold text-forestMuted truncate mt-0.5">
+              446.006 MHz • P2P MESH
+            </p>
+          </div>
+        </div>
+
+        <!-- Circular < and > Channel Rocker Buttons (#C5D4B4) -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            onclick="stepChannel(-1)"
+            aria-label="Previous Channel"
+            class="w-8 h-8 rounded-full bg-rockerSage hover:bg-cardSageBorder border border-cardSageBorder text-forestInk flex items-center justify-center font-extrabold text-sm shadow-2xs active:scale-90 transition"
+          >
+            &lt;
+          </button>
+          <button
+            onclick="stepChannel(1)"
+            aria-label="Next Channel"
+            class="w-8 h-8 rounded-full bg-rockerSage hover:bg-cardSageBorder border border-cardSageBorder text-forestInk flex items-center justify-center font-extrabold text-sm shadow-2xs active:scale-90 transition"
+          >
+            &gt;
+          </button>
+        </div>
+      </div>
+
+      <!-- Recessed Olive Spectrum Bar (#CEDBC0) with 18 Animated Audio Visualizer Bars -->
+      <div class="px-2.5 py-1.5 rounded-xl bg-recessedSage border border-cardSageBorder mb-2 flex items-center justify-between gap-2">
+        <div id="spectrum-bars" class="flex-1 flex items-end gap-1 h-4">
+          <!-- 18 spectrum bars rendered via JS -->
+        </div>
+        <span id="head-status-chip" class="px-2 py-0.5 rounded-full bg-activeOlive text-creamText text-[9px] font-mono font-extrabold shrink-0">
+          STANDBY • 2P
+        </span>
+      </div>
+
+      <!-- 6-Channel Quick-Preset 3x2 Grid -->
+      <div id="preset-grid" class="grid grid-cols-3 gap-1.5">
+        <!-- CH-01 ALPHA through CH-06 RESCUE rendered via JS -->
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         LOWER DEEP OLIVE DECK (#24311A to #192212) — NEARBY PHONES & RADAR
+         ======================================================================== -->
+    <section class="relative z-20 deep-olive-deck rounded-[22px] p-3 flex-1 flex flex-col min-h-0 mb-2">
+      <!-- Header Bar: NEARBY PHONES + Test RX Simulation + Grid / Radar Toggle Pill -->
+      <div class="flex items-center justify-between gap-1.5 mb-2 shrink-0">
+        <h3 class="text-[11.5px] font-extrabold tracking-wide text-creamText">NEARBY PHONES (6)</h3>
+
+        <div class="flex items-center gap-1.5">
+          <!-- Test RX Simulation Button -->
+          <button
+            id="btn-test-rx"
+            onclick="toggleTestRx()"
+            class="px-2 py-1 rounded-xl bg-darkOliveCard hover:bg-activeOlive border border-ledOlive/45 text-ledOlive text-[9.5px] font-extrabold flex items-center gap-1 transition"
+          >
+            <span id="dot-test-rx" class="w-1.5 h-1.5 rounded-full bg-ledOlive"></span>
+            <span id="lbl-test-rx">Test RX</span>
+          </button>
+
+          <!-- Grid / Radar View Toggle Pill -->
+          <div class="flex items-center p-0.5 rounded-xl bg-deckBot border border-ledOlive/25">
+            <button
+              id="btn-view-grid"
+              onclick="setDeviceView('grid')"
+              class="px-2 py-0.5 rounded-lg text-[9.5px] font-extrabold bg-ledOlive text-forestInk transition"
+            >
+              Grid
+            </button>
+            <button
+              id="btn-view-radar"
+              onclick="setDeviceView('radar')"
+              class="px-2 py-0.5 rounded-lg text-[9.5px] font-bold text-creamText/75 hover:text-creamText transition"
+            >
+              Radar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Incoming RX Banner (Animates when Test RX is pressed) -->
+      <div
+        id="incoming-rx-banner"
+        class="hidden mb-2 px-2.5 py-1.5 rounded-xl bg-badgeOlive/25 border border-ledOlive flex items-center justify-between gap-2 text-[10.5px] shrink-0"
+      >
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2 h-2 rounded-full bg-ledOlive animate-ping shrink-0"></span>
+          <span id="rx-banner-text" class="font-extrabold text-ledOlive truncate">Incoming voice: Vikram (Pixel 8)...</span>
+        </div>
+        <!-- Animated RX Audio Bars -->
+        <div class="flex items-end gap-0.5 h-3 shrink-0">
+          <span class="w-0.5 bg-ledOlive rounded-full eq-live" style="animation-delay:0s"></span>
+          <span class="w-0.5 bg-ledOlive rounded-full eq-live" style="animation-delay:0.12s"></span>
+          <span class="w-0.5 bg-ledOlive rounded-full eq-live" style="animation-delay:0.24s"></span>
+          <span class="w-0.5 bg-ledOlive rounded-full eq-live" style="animation-delay:0.08s"></span>
+        </div>
+      </div>
+
+      <!-- GRID VIEW: 2-Column Grid of All 6 Nearby Android Phones (#2E3E22) -->
+      <div id="view-grid-panel" class="flex-1 overflow-y-auto no-scrollbar grid grid-cols-2 gap-2 content-start pr-0.5">
+        <!-- Populated dynamically via JS -->
+      </div>
+
+      <!-- RADAR VIEW: Concentric Olive Sonar Rings (-40 dBm, -65 dBm, -85 dBm) -->
+      <div id="view-radar-panel" class="hidden flex-1 flex flex-col items-center justify-between min-h-0">
+        <div class="relative w-[198px] h-[198px] rounded-full bg-deckBot/95 border border-ledOlive/35 shadow-[inset_0_0_24px_rgba(10,15,7,0.9)] flex items-center justify-center overflow-hidden my-auto shrink-0">
+          <!-- Rotating Olive Sonar Sweep -->
+          <div class="olive-sonar-sweep absolute inset-0 rounded-full pointer-events-none"></div>
+
+          <!-- Concentric Sonar Rings (-85 dBm, -65 dBm, -40 dBm) -->
+          <div class="absolute inset-[16%] rounded-full border border-ledOlive/25 pointer-events-none"></div>
+          <div class="absolute inset-[34%] rounded-full border border-ledOlive/35 pointer-events-none"></div>
+
+          <!-- Crosshair Axes -->
+          <div class="absolute inset-x-0 top-1/2 h-px bg-ledOlive/15 pointer-events-none"></div>
+          <div class="absolute inset-y-0 left-1/2 w-px bg-ledOlive/15 pointer-events-none"></div>
+
+          <!-- Range Ring dBm Labels -->
+          <span class="absolute top-1 left-1/2 -translate-x-1/2 text-[7.5px] font-mono text-ledOlive/80">-85 dBm</span>
+          <span class="absolute top-[17.5%] left-1/2 -translate-x-1/2 text-[7.5px] font-mono text-ledOlive/80">-65 dBm</span>
+          <span class="absolute top-[35.5%] left-1/2 -translate-x-1/2 text-[7.5px] font-mono text-ledOlive/80">-40 dBm</span>
+
+          <!-- Center YOU Beacon -->
+          <div class="relative z-10 px-2 py-0.5 rounded-full bg-ledOlive text-forestInk text-[8px] font-extrabold shadow">
+            YOU
+          </div>
+
+          <!-- Clickable Phone Pins Layer -->
+          <div id="radar-pins" class="absolute inset-0 z-20">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <!-- Selected Phone Telemetry & One-Tap JOIN CH Strip -->
+        <div id="radar-selected-bar" class="w-full px-2.5 py-1.5 rounded-xl bg-darkOliveCard border border-ledOlive/25 flex items-center justify-between gap-2 shrink-0">
+          <!-- Populated via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         THUMB-GRIP PTT CONTROL DECK
+         ======================================================================== -->
+    <footer class="relative z-20 shrink-0">
+      <div class="flex items-stretch gap-2.5 h-[96px]">
+
+        <!-- Left Vertical Hardware Switch Stack (ROGER, SPKR, SCAN) in Dark Olive (#2E3E22) -->
+        <div class="w-[92px] flex flex-col justify-between gap-1.5 shrink-0">
+          <button
+            onclick="toggleHardwareSwitch('roger')"
+            class="olive-hw-switch flex-1 px-2.5 rounded-xl flex items-center justify-between text-[9.5px] font-extrabold tracking-wide text-creamText"
+          >
+            <span>ROGER</span>
+            <span id="led-roger" class="w-2.5 h-1.5 rounded-full bg-ledOlive shadow-[0_0_8px_#95C662]"></span>
+          </button>
+
+          <button
+            onclick="toggleHardwareSwitch('spkr')"
+            class="olive-hw-switch flex-1 px-2.5 rounded-xl flex items-center justify-between text-[9.5px] font-extrabold tracking-wide text-creamText"
+          >
+            <span>SPKR</span>
+            <span id="led-spkr" class="w-2.5 h-1.5 rounded-full bg-ledOlive shadow-[0_0_8px_#95C662]"></span>
+          </button>
+
+          <button
+            onclick="toggleHardwareSwitch('scan')"
+            class="olive-hw-switch flex-1 px-2.5 rounded-xl flex items-center justify-between text-[9.5px] font-extrabold tracking-wide text-creamText"
+          >
+            <span>SCAN</span>
+            <span id="led-scan" class="w-2.5 h-1.5 rounded-full bg-creamText/25"></span>
+          </button>
+        </div>
+
+        <!-- Right Wide Ergonomic Dot-Knurled Olive Green HOLD TO TALK Paddle -->
+        <button
+          id="ptt-paddle-btn"
+          onmousedown="startTransmit(event)"
+          onmouseup="stopTransmit(event)"
+          onmouseleave="stopTransmit(event)"
+          ontouchstart="startTransmit(event)"
+          ontouchend="stopTransmit(event)"
+          ontouchcancel="stopTransmit(event)"
+          class="olive-ptt-paddle flex-1 rounded-2xl px-4 py-2 flex flex-col items-center justify-between text-center cursor-pointer focus:outline-none relative overflow-hidden text-creamText"
+        >
+          <!-- Expanding TX Pulse Ring Feedback -->
+          <div id="ptt-pulse-layer" class="absolute inset-0 pointer-events-none flex items-center justify-center"></div>
+
+          <!-- Top Telemetry Row: Channel & Live TX 00:00 Timer -->
+          <div class="relative z-10 w-full flex items-center justify-between text-[9.5px] font-mono">
+            <span id="ptt-channel-badge" class="font-extrabold">CH-01 • ALPHA</span>
+            <span id="ptt-timer-display" class="font-extrabold tabular-nums">TX 00:00</span>
+          </div>
+
+          <!-- Center Mic Icon & HOLD TO TALK Label -->
+          <div class="relative z-10 flex items-center gap-2.5 my-auto">
+            <div id="ptt-mic-circle" class="w-9 h-9 rounded-full bg-deckBot/35 border border-creamText/30 flex items-center justify-center shadow-inner">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="22"></line>
+              </svg>
+            </div>
+            <div class="text-left">
+              <div id="ptt-primary-text" class="text-[13px] font-extrabold tracking-wide leading-tight">
+                HOLD TO TALK
+              </div>
+              <div id="ptt-secondary-text" class="text-[9.5px] font-bold opacity-85">
+                HOLD OR SPACEBAR
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Tactile Grip Bar -->
+          <div class="relative z-10 w-14 h-1 rounded-full bg-creamText/35"></div>
+        </button>
+
+      </div>
+    </footer>
+
+    <!-- Non-intrusive Olive Toast Notification -->
+    <div
+      id="hud-toast"
+      class="pointer-events-none opacity-0 transition-opacity duration-200 absolute top-24 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-cardSage text-forestInk border border-cardSageBorder text-[10.5px] font-extrabold shadow-xl z-50 whitespace-nowrap"
+    >
+      CH-01 • ALPHA
+    </div>
+
+  </main>
+
+  <script>
+    // ==========================================================================
+    // 1. CHANNELS & NEARBY INSTALLED PHONES DATA
+    // ==========================================================================
+    const channels = [
+      { id: 1, code: 'CH-01', short: '01', name: 'ALPHA',   freq: '446.006 MHz' },
+      { id: 2, code: 'CH-02', short: '02', name: 'BRAVO',   freq: '446.018 MHz' },
+      { id: 3, code: 'CH-03', short: '03', name: 'CHARLIE', freq: '446.031 MHz' },
+      { id: 4, code: 'CH-04', short: '04', name: 'DELTA',   freq: '446.043 MHz' },
+      { id: 5, code: 'CH-05', short: '05', name: 'ECHO',    freq: '446.056 MHz' },
+      { id: 6, code: 'CH-06', short: '06', name: 'RESCUE',  freq: '446.068 MHz' },
+    ];
+
+    const nearbyPhones = [
+      { id: 'u1', name: 'Vikram', model: 'Pixel 8',    initials: 'VK', channelId: 1, dbm: -42, transport: 'Wi-Fi P2P', angle: -50,  radius: 36, isRx: false },
+      { id: 'u2', name: 'Anjali', model: 'Galaxy S24', initials: 'AJ', channelId: 1, dbm: -48, transport: 'Hotspot',   angle: 138,  radius: 39, isRx: false },
+      { id: 'u3', name: 'Rohan',  model: 'Nothing 2',  initials: 'RH', channelId: 2, dbm: -61, transport: 'Wi-Fi P2P', angle: 22,   radius: 58, isRx: false },
+      { id: 'u4', name: 'Meera',  model: 'OnePlus 12', initials: 'MR', channelId: 3, dbm: -67, transport: 'Hotspot',   angle: 218,  radius: 62, isRx: false },
+      { id: 'u5', name: 'Kiran',  model: 'Xiaomi 15',  initials: 'KR', channelId: 5, dbm: -78, transport: 'Wi-Fi P2P', angle: 82,   radius: 80, isRx: false },
+      { id: 'u6', name: 'Arjun',  model: 'Moto Edge',  initials: 'AR', channelId: 4, dbm: -82, transport: 'Wi-Fi P2P', angle: -145, radius: 82, isRx: false },
+    ];
+
+    const state = {
+      linkMode: 'p2p',       // 'p2p' | 'host' | 'join'
+      activeChannelId: 1,
+      deviceView: 'grid',    // 'grid' | 'radar'
+      selectedPhoneId: 'u1',
+      isTransmitting: false,
+      simulatingRx: false,
+      txSeconds: 0,
+      roger: true,
+      spkr: true,
+      scan: false,
+    };
+
+    // ==========================================================================
+    // 2. WEB AUDIO API (PTT KEY-UP SQUELCH & ROGER BEEP SYNTHESIS)
+    // ==========================================================================
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playRadioTone(type) {
+      if (!state.spkr) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        if (type === 'click') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1120, now);
+          osc.frequency.exponentialRampToValueAtTime(620, now + 0.025);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.03);
+        } else if (type === 'tx_start') {
+          // Synthesized PTT key-up squelch chirp
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(840, now);
+          osc.frequency.exponentialRampToValueAtTime(1480, now + 0.048);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.065);
+        } else if (type === 'roger' && state.roger) {
+          // Two-tone Roger Beep chirp
+          [1567.98, 2093.0].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const t = now + idx * 0.075;
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.11, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.075);
+          });
+        } else if (type === 'rx_chime') {
+          // Incoming RX radio squelch
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(1180, now);
+          osc.frequency.setValueAtTime(880, now + 0.06);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        }
+      } catch (e) {}
+    }
+
+    let toastTimer = null;
+    function showToast(text) {
+      const el = document.getElementById('hud-toast');
+      el.textContent = text;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 1500);
+    }
+
+    // ==========================================================================
+    // 3. RENDER FUNCTIONS
+    // ==========================================================================
+    function renderLinkModes() {
+      ['p2p', 'host', 'join'].forEach(mode => {
+        const btn = document.getElementById(`btn-link-${mode}`);
+        if (state.linkMode === mode) {
+          btn.className = 'py-1.5 px-2 rounded-xl text-[10.5px] font-extrabold bg-ledOlive text-forestInk shadow transition';
+        } else {
+          btn.className = 'py-1.5 px-2 rounded-xl text-[10.5px] font-bold text-creamText/80 hover:text-creamText transition';
+        }
+      });
+
+      const drawer = document.getElementById('hotspot-drawer');
+      const badge = document.getElementById('drawer-mode-badge');
+      if (state.linkMode === 'p2p') {
+        drawer.classList.add('hidden');
+      } else {
+        drawer.classList.remove('hidden');
+        badge.textContent = state.linkMode === 'host' ? 'HOST AP' : 'JOINED AP';
+      }
+    }
+
+    function renderHeadUnit() {
+      const activeCh = channels.find(c => c.id === state.activeChannelId);
+      const peersOnCh = nearbyPhones.filter(p => p.channelId === state.activeChannelId).length;
+      const rxPeer = nearbyPhones.find(p => p.isRx);
+
+      document.getElementById('head-channel-title').textContent = `${activeCh.code} • ${activeCh.name}`;
+      document.getElementById('head-channel-sub').textContent = `${activeCh.freq} • P2P MESH`;
+
+      const statusChip = document.getElementById('head-status-chip');
+      const specBars = document.getElementById('spectrum-bars');
+
+      if (state.isTransmitting) {
+        statusChip.textContent = 'LIVE TX';
+        statusChip.className = 'px-2 py-0.5 rounded-full bg-txCrimson text-creamText text-[9px] font-mono font-extrabold animate-pulse shrink-0';
+        specBars.innerHTML = Array.from({ length: 18 }, (_, i) =>
+          `<span class="flex-1 bg-txCrimson rounded-full eq-live" style="animation-delay:${(i % 5) * 0.08}s"></span>`
+        ).join('');
+      } else if (rxPeer) {
+        statusChip.textContent = `RX: ${rxPeer.name.toUpperCase()}`;
+        statusChip.className = 'px-2 py-0.5 rounded-full bg-rxAmber text-forestInk text-[9px] font-mono font-extrabold animate-pulse shrink-0';
+        specBars.innerHTML = Array.from({ length: 18 }, (_, i) =>
+          `<span class="flex-1 bg-rxAmber rounded-full eq-live" style="animation-delay:${(i % 4) * 0.09}s"></span>`
+        ).join('');
+      } else {
+        statusChip.textContent = state.scan ? 'SCANNING' : `STANDBY • ${peersOnCh}P`;
+        statusChip.className = 'px-2 py-0.5 rounded-full bg-activeOlive text-creamText text-[9px] font-mono font-extrabold shrink-0';
+        const idleHeights = [25, 45, 30, 60, 40, 22, 50, 70, 35, 28, 55, 40, 25, 48, 35, 22, 42, 30];
+        specBars.innerHTML = idleHeights.map((h, idx) =>
+          `<span class="flex-1 ${idx % 2 === 0 ? 'bg-barDeep' : 'bg-barLight'} rounded-full" style="height:${h}%"></span>`
+        ).join('');
+      }
+
+      // 6-Channel Quick-Preset 3x2 Grid
+      const grid = document.getElementById('preset-grid');
+      grid.innerHTML = channels.map(ch => {
+        const count = nearbyPhones.filter(p => p.channelId === ch.id).length;
+        const isActive = ch.id === state.activeChannelId;
+
+        if (isActive) {
+          return `
+            <button
+              onclick="selectChannel(${ch.id})"
+              class="relative px-2.5 py-1.5 rounded-xl bg-activeOlive border border-forestInk/25 text-left shadow-sm transition overflow-hidden"
+            >
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono font-extrabold text-ledOlive leading-none">${ch.code}</span>
+                <span class="px-1.5 py-0.2 rounded-full bg-creamText/15 text-creamText text-[8.5px] font-mono font-extrabold">
+                  ${count}
+                </span>
+              </div>
+              <div class="text-[10.5px] font-extrabold text-creamText tracking-wide mt-0.5 leading-none">${ch.name}</div>
+              <span class="absolute bottom-0 inset-x-3 h-0.5 rounded-full bg-ledOlive"></span>
+            </button>
+          `;
+        }
+
+        return `
+          <button
+            onclick="selectChannel(${ch.id})"
+            class="px-2.5 py-1.5 rounded-xl bg-recessedSage/80 hover:bg-rockerSage border border-cardSageBorder/80 text-left transition"
+          >
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono font-extrabold text-forestInk leading-none">${ch.code}</span>
+              <span class="flex items-center gap-1 text-[8.5px] font-mono font-bold ${count > 0 ? 'text-barDeep' : 'text-forestMuted'}">
+                ${count > 0 ? '<span class="w-1.5 h-1.5 rounded-full bg-barDeep"></span>' : ''}
+                ${count}
+              </span>
+            </div>
+            <div class="text-[10.5px] font-bold text-forestMuted tracking-wide mt-0.5 leading-none">${ch.name}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderDevicesSection() {
+      const gridPanel = document.getElementById('view-grid-panel');
+      const radarPanel = document.getElementById('view-radar-panel');
+      const btnGrid = document.getElementById('btn-view-grid');
+      const btnRadar = document.getElementById('btn-view-radar');
+
+      if (state.deviceView === 'grid') {
+        gridPanel.classList.remove('hidden');
+        radarPanel.classList.add('hidden');
+        btnGrid.className = 'px-2 py-0.5 rounded-lg text-[9.5px] font-extrabold bg-ledOlive text-forestInk transition';
+        btnRadar.className = 'px-2 py-0.5 rounded-lg text-[9.5px] font-bold text-creamText/75 hover:text-creamText transition';
+      } else {
+        gridPanel.classList.add('hidden');
+        radarPanel.classList.remove('hidden');
+        btnRadar.className = 'px-2 py-0.5 rounded-lg text-[9.5px] font-extrabold bg-ledOlive text-forestInk transition';
+        btnGrid.className = 'px-2 py-0.5 rounded-lg text-[9.5px] font-bold text-creamText/75 hover:text-creamText transition';
+      }
+
+      // Render 2-Column Grid of All 6 Nearby Android Phones (#2E3E22)
+      gridPanel.innerHTML = nearbyPhones.map(phone => {
+        const ch = channels.find(c => c.id === phone.channelId);
+        const isSameCh = phone.channelId === state.activeChannelId;
+
+        return `
+          <div class="p-2 rounded-2xl border flex flex-col justify-between gap-1.5 transition ${
+            phone.isRx
+              ? 'bg-badgeOlive/30 border-ledOlive shadow-[0_0_16px_rgba(149,198,98,0.25)]'
+              : isSameCh
+                ? 'bg-darkOliveCard border-ledOlive/50'
+                : 'bg-darkOliveCard/75 border-ledOlive/20'
+          }">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="relative w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-extrabold shrink-0 ${
+                phone.isRx
+                  ? 'bg-ledOlive text-forestInk'
+                  : isSameCh
+                    ? 'bg-badgeOlive text-creamText'
+                    : 'bg-deckBot text-ledOlive border border-ledOlive/35'
+              }">
+                ${phone.initials}
+                ${phone.isRx ? '<span class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-ledOlive animate-ping"></span>' : ''}
+              </div>
+
+              <div class="min-w-0 flex-1">
+                <div class="text-[11px] font-extrabold text-creamText truncate leading-tight">${phone.name}</div>
+                <div class="text-[9px] text-ledOlive/80 truncate">${phone.model}</div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-[8.5px] font-mono text-creamText/80 px-0.5">
+              <span class="truncate">${phone.transport}</span>
+              <span class="text-ledOlive font-bold">${phone.dbm} dBm</span>
+            </div>
+
+            <div class="flex items-center justify-between gap-1 pt-1 border-t border-ledOlive/20">
+              <span class="text-[9px] font-mono font-bold ${isSameCh ? 'text-ledOlive' : 'text-creamText/65'}">
+                ${ch.code}
+              </span>
+
+              ${isSameCh
+                ? `<span class="px-2 py-0.5 rounded-lg bg-badgeOlive text-creamText text-[8.5px] font-extrabold">ON CH</span>`
+                : `<button onclick="selectChannel(${phone.channelId})" class="px-2 py-0.5 rounded-lg bg-ledOlive hover:bg-cardSage text-forestInk text-[8.5px] font-extrabold transition active:scale-95">JOIN CH</button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Render Concentric Olive Sonar Radar (198px diameter -> center = 99)
+      const pinsLayer = document.getElementById('radar-pins');
+      const center = 99;
+      pinsLayer.innerHTML = nearbyPhones.map(phone => {
+        const rad = (phone.angle * Math.PI) / 180;
+        const x = center + phone.radius * Math.cos(rad);
+        const y = center + phone.radius * Math.sin(rad);
+        const isSameCh = phone.channelId === state.activeChannelId;
+        const isSelected = phone.id === state.selectedPhoneId;
+
+        let pinStyle = isSameCh
+          ? 'bg-badgeOlive text-creamText border-ledOlive shadow-[0_0_12px_#95C662]'
+          : 'bg-darkOliveCard text-creamText border-ledOlive/50';
+        if (phone.isRx) {
+          pinStyle = 'bg-ledOlive text-forestInk border-creamText shadow-[0_0_16px_#95C662] animate-bounce';
+        }
+
+        return `
+          <button
+            onclick="selectRadarDevice('${phone.id}')"
+            style="left:${x}px; top:${y}px;"
+            class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group focus:outline-none"
+            title="${phone.name} • ${phone.model}"
+          >
+            <span class="px-1.5 py-1 rounded-full border text-[8.5px] font-extrabold flex items-center justify-center transition-transform group-hover:scale-110 ${pinStyle} ${isSelected ? 'ring-2 ring-creamText' : ''}">
+              ${phone.initials}
+            </span>
+            <span class="mt-0.5 px-1 rounded bg-deckBot/90 text-[7.5px] font-bold ${isSameCh ? 'text-ledOlive' : 'text-creamText/75'}">
+              ${phone.name}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      // Selected Radar Device Telemetry Strip
+      const sel = nearbyPhones.find(p => p.id === state.selectedPhoneId) || nearbyPhones[0];
+      const selCh = channels.find(c => c.id === sel.channelId);
+      const isSelSame = sel.channelId === state.activeChannelId;
+      document.getElementById('radar-selected-bar').innerHTML = `
+        <div class="min-w-0">
+          <div class="text-[10.5px] font-extrabold text-creamText truncate">${sel.name} • ${sel.model}</div>
+          <div class="text-[9px] font-mono text-ledOlive/85">
+            ${sel.dbm} dBm • ${sel.transport} • <strong class="text-creamText">${selCh.code}</strong>
+          </div>
+        </div>
+        ${isSelSame
+          ? `<span class="px-2.5 py-1 rounded-lg bg-badgeOlive text-creamText text-[9px] font-extrabold shrink-0">ON CH</span>`
+          : `<button onclick="selectChannel(${sel.channelId})" class="px-2.5 py-1 rounded-lg bg-ledOlive text-forestInk text-[9px] font-extrabold shrink-0">JOIN CH</button>`
+        }
+      `;
+    }
+
+    function renderPttDeck() {
+      const activeCh = channels.find(c => c.id === state.activeChannelId);
+      const paddle = document.getElementById('ptt-paddle-btn');
+      const pulseLayer = document.getElementById('ptt-pulse-layer');
+      const chBadge = document.getElementById('ptt-channel-badge');
+      const timerDisplay = document.getElementById('ptt-timer-display');
+      const primaryText = document.getElementById('ptt-primary-text');
+      const secondaryText = document.getElementById('ptt-secondary-text');
+      const rxPeer = nearbyPhones.find(p => p.isRx);
+
+      const mins = String(Math.floor(state.txSeconds / 60)).padStart(2, '0');
+      const secs = String(state.txSeconds % 60).padStart(2, '0');
+
+      chBadge.textContent = `${activeCh.code} • ${activeCh.name}`;
+
+      if (state.isTransmitting) {
+        paddle.classList.add('olive-ptt-live');
+        pulseLayer.innerHTML = `<span class="tx-pulse-ring w-36 h-16 rounded-2xl border-2 border-creamText/60"></span>`;
+        timerDisplay.textContent = `TX ${mins}:${secs}`;
+        primaryText.textContent = 'TRANSMITTING...';
+        secondaryText.textContent = 'RELEASE FOR ROGER';
+      } else if (rxPeer) {
+        paddle.classList.remove('olive-ptt-live');
+        pulseLayer.innerHTML = '';
+        timerDisplay.textContent = `RX ${mins}:${secs}`;
+        primaryText.textContent = `RX: ${rxPeer.name.toUpperCase()}`;
+        secondaryText.textContent = 'RECEIVING VOICE';
+      } else {
+        paddle.classList.remove('olive-ptt-live');
+        pulseLayer.innerHTML = '';
+        timerDisplay.textContent = 'TX 00:00';
+        primaryText.textContent = 'HOLD TO TALK';
+        secondaryText.textContent = 'HOLD OR SPACEBAR';
+      }
+
+      document.getElementById('led-roger').className = state.roger
+        ? 'w-2.5 h-1.5 rounded-full bg-ledOlive shadow-[0_0_8px_#95C662]'
+        : 'w-2.5 h-1.5 rounded-full bg-creamText/25';
+
+      document.getElementById('led-spkr').className = state.spkr
+        ? 'w-2.5 h-1.5 rounded-full bg-ledOlive shadow-[0_0_8px_#95C662]'
+        : 'w-2.5 h-1.5 rounded-full bg-txCrimson shadow-[0_0_8px_#D94B43]';
+
+      document.getElementById('led-scan').className = state.scan
+        ? 'w-2.5 h-1.5 rounded-full bg-ledOlive animate-ping shadow-[0_0_8px_#95C662]'
+        : 'w-2.5 h-1.5 rounded-full bg-creamText/25';
+    }
+
+    // ==========================================================================
+    // 4. INTERACTION HANDLERS
+    // ==========================================================================
+    function setLinkMode(mode) {
+      playRadioTone('click');
+      state.linkMode = mode;
+      renderLinkModes();
+      const msgs = {
+        p2p: 'Wi-Fi Direct Mesh Active',
+        host: 'Hosting AP: PeerWave_Node_04',
+        join: 'Joined AP: PeerWave_Node_04'
+      };
+      showToast(msgs[mode]);
+    }
+
+    function copyWpaKey() {
+      const el = document.createElement('textarea');
+      el.value = 'PW-8842-OLV';
+      document.body.appendChild(el);
+      el.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(el);
+      showToast('Passphrase Copied');
+    }
+
+    function selectChannel(id) {
+      if (state.simulatingRx) stopTestRx();
+      playRadioTone('click');
+      state.activeChannelId = id;
+      const ch = channels.find(c => c.id === id);
+      renderHeadUnit();
+      renderDevicesSection();
+      renderPttDeck();
+      showToast(`${ch.code} • ${ch.name}`);
+    }
+
+    function stepChannel(delta) {
+      let next = state.activeChannelId + delta;
+      if (next < 1) next = channels.length;
+      if (next > channels.length) next = 1;
+      selectChannel(next);
+    }
+
+    function setDeviceView(view) {
+      playRadioTone('click');
+      state.deviceView = view;
+      renderDevicesSection();
+    }
+
+    function selectRadarDevice(id) {
+      playRadioTone('click');
+      state.selectedPhoneId = id;
+      renderDevicesSection();
+    }
+
+    let scanTimer = null;
+    function toggleHardwareSwitch(name) {
+      state[name] = !state[name];
+      if (state.spkr) playRadioTone('click');
+
+      if (name === 'scan') {
+        if (state.scan) {
+          showToast('Channel Scan Enabled');
+          scanTimer = setInterval(() => {
+            if (!state.isTransmitting && !state.simulatingRx) {
+              stepChannel(1);
+            }
+          }, 2200);
+        } else {
+          clearInterval(scanTimer);
+          showToast('Channel Scan Off');
+        }
+      } else if (name === 'roger') {
+        showToast(state.roger ? 'Roger Beep On' : 'Roger Beep Off');
+      } else if (name === 'spkr') {
+        showToast(state.spkr ? 'Loudspeaker On' : 'Audio Muted');
+      }
+
+      renderHeadUnit();
+      renderPttDeck();
+    }
+
+    let txInterval = null;
+    function startTransmit(e) {
+      if (e) e.preventDefault();
+      if (state.isTransmitting) return;
+      if (state.simulatingRx) stopTestRx();
+
+      state.isTransmitting = true;
+      state.txSeconds = 0;
+      playRadioTone('tx_start');
+
+      txInterval = setInterval(() => {
+        state.txSeconds += 1;
+        renderPttDeck();
+      }, 1000);
+
+      renderHeadUnit();
+      renderPttDeck();
+    }
+
+    function stopTransmit(e) {
+      if (e) e.preventDefault();
+      if (!state.isTransmitting) return;
+
+      state.isTransmitting = false;
+      clearInterval(txInterval);
+      state.txSeconds = 0;
+      playRadioTone('roger');
+
+      renderHeadUnit();
+      renderPttDeck();
+    }
+
+    let rxAutoStop = null;
+    let rxCounter = null;
+    function toggleTestRx() {
+      if (state.simulatingRx) {
+        stopTestRx();
+        return;
+      }
+
+      state.simulatingRx = true;
+      state.txSeconds = 0;
+
+      let peer = nearbyPhones.find(p => p.channelId === state.activeChannelId);
+      if (!peer) {
+        peer = nearbyPhones[0];
+        peer.channelId = state.activeChannelId;
+      }
+      peer.isRx = true;
+      state.selectedPhoneId = peer.id;
+
+      const btn = document.getElementById('btn-test-rx');
+      const dot = document.getElementById('dot-test-rx');
+      const lbl = document.getElementById('lbl-test-rx');
+      btn.className = 'px-2 py-1 rounded-xl bg-ledOlive text-forestInk border border-ledOlive text-[9.5px] font-extrabold flex items-center gap-1 transition';
+      dot.className = 'w-1.5 h-1.5 rounded-full bg-forestInk animate-ping';
+      lbl.textContent = 'Stop RX';
+
+      const banner = document.getElementById('incoming-rx-banner');
+      document.getElementById('rx-banner-text').textContent = `Incoming voice: ${peer.name} (${peer.model})...`;
+      banner.classList.remove('hidden');
+
+      playRadioTone('rx_chime');
+      renderHeadUnit();
+      renderDevicesSection();
+      renderPttDeck();
+
+      rxCounter = setInterval(() => {
+        state.txSeconds += 1;
+        renderPttDeck();
+      }, 1000);
+
+      rxAutoStop = setTimeout(() => {
+        stopTestRx();
+        playRadioTone('roger');
+      }, 4500);
+    }
+
+    function stopTestRx() {
+      clearTimeout(rxAutoStop);
+      clearInterval(rxCounter);
+      state.simulatingRx = false;
+      state.txSeconds = 0;
+      nearbyPhones.forEach(p => { p.isRx = false; });
+
+      const btn = document.getElementById('btn-test-rx');
+      const dot = document.getElementById('dot-test-rx');
+      const lbl = document.getElementById('lbl-test-rx');
+      btn.className = 'px-2 py-1 rounded-xl bg-darkOliveCard hover:bg-activeOlive border border-ledOlive/45 text-ledOlive text-[9.5px] font-extrabold flex items-center gap-1 transition';
+      dot.className = 'w-1.5 h-1.5 rounded-full bg-ledOlive';
+      lbl.textContent = 'Test RX';
+
+      document.getElementById('incoming-rx-banner').classList.add('hidden');
+
+      renderHeadUnit();
+      renderDevicesSection();
+      renderPttDeck();
+    }
+
+    // Spacebar Hold-to-Talk Keyboard Support
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !e.repeat) {
+        e.preventDefault();
+        startTransmit();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        stopTransmit();
+      }
+    });
+
+    // ==========================================================================
+    // 5. INITIALIZE RENDER
+    // ==========================================================================
+    renderLinkModes();
+    renderHeadUnit();
+    renderDevicesSection();
+    renderPttDeck();
+  </script>
+</body>
+</html>
